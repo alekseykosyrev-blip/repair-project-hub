@@ -355,14 +355,24 @@ function deck(i,g){
 function stage(i){const p=levelState(i);return p.group>=3?(p.phase==="reading"?"reading":"sentence"):p.phase}
 function stepLabel(i){const l=levelState(i);if(l.group>=3)return l.phase==="reading"?"Чтение вслух":"Собираем предложение";const range=groupRange(i,l.group);if(l.phase==="study")return "Изучение: "+(l.studied+1)+" из "+range.length+" · набор "+(l.group+1)+"/3";return "Практика: "+(l.cursor+1)+" из "+deck(i,l.group).length+" · набор "+(l.group+1)+"/3"}
 function completedSteps(i){const l=levelState(i);let p=0;for(let g=0;g<Math.min(l.group,3);g++)p+=groupRange(i,g).length+deck(i,g).length;if(l.group<3)p+=l.phase==="study"?l.studied:groupRange(i,l.group).length+l.cursor;else p+=l.phase==="reading"?41:40;return Math.min(p,42)}
-function viewHome(){
+
+let weeklyOpen=false;
+function weekKey(){const d=new Date(calendarDay()+"T00:00:00Z");d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10)}
+function weekPool(){return reviewQueue().filter(x=>x.recallDays>0&&x.lastRecallDay<calendarDay())}
+function weekRun(){return state.weekTests?.[weekKey()]}
+function weekStart(){if(!weekRun()){const p=weekPool();if(p.length<6)return;for(let i=p.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}state.weekTests??={};state.weekTests[weekKey()]={q:p.slice(0,6).map((x,n)=>{const t=levels[x.i].terms[x.j][0];return {i:x.i,j:x.j,kind:n%3===1&&CONTEXTS[t]?"context-recall":n%3===2&&VARIETY[t]?"fill":"recall"}}),answers:[]};save()}weeklyOpen=true;weekRender()}
+function weekCard(){const c=weekRun();return '<section class="panel"><h2>🏆 Испытание недели</h2><p>6 терминов, вспомненных до сегодняшнего дня. Без подсказок. За 5 правильных ответов — 15 монет один раз в неделю.</p><p>'+ (c?'Ответов: '+c.answers.length+'/6':'Доступно слов: '+weekPool().length+' (нужно 6)')+'</p><button class="primary" data-act="week-start" '+(!c&&weekPool().length<6?'disabled':'')+'>'+(c?'Продолжить / результат':'Начать')+'</button></section>'}
+function weekRender(){const c=weekRun();if(!c){viewHome();return}const n=c.answers.length,x=c.q[n];if(!x){app.innerHTML='<section class="panel"><h2>Результат: '+c.answers.filter(Boolean).length+'/6</h2><ul>'+c.q.map((t,i)=>'<li>'+esc(reviewAnswer(t))+' — '+(c.answers[i]?'верно':'повторить')+'</li>').join("")+'</ul><button class="secondary" data-act="week-home">К урокам</button></section>';return}const t=levels[x.i].terms[x.j],q=x.kind==="fill"?VARIETY[t[0]][0]:x.kind==="context-recall"?CONTEXTS[t[0]]:t[1];app.innerHTML='<section class="panel"><h2>Испытание '+(n+1)+'/6</h2><p>'+ (x.kind==="fill"?'Вставь термин':x.kind==="context-recall"?'Назови термин в ситуации':'Вспомни по определению')+'</p><p class="definition">'+esc(q)+'</p><label for="week-input">Ответ</label><input class="field" id="week-input" autocomplete="off"><p role="status" id="week-msg">Разбор после шести ответов.</p><div class="actions"><button class="primary" data-act="week-submit">Ответить</button><button class="secondary" data-act="week-skip">Не помню</button><button class="secondary" data-act="week-home">Сохранить и выйти</button></div></section>'}
+function weekSubmit(v,skip){const c=weekRun(),x=c?.q[c.answers.length];if(!x||(!skip&&!String(v||"").trim()))return false;c.answers.push(!skip&&checkedWord(v,reviewAnswer(x)));if(c.answers.length===6&&c.answers.filter(Boolean).length>=5)reward("week-test:"+weekKey(),15);save();return true}
+
+function viewHome(){weeklyOpen=false;
  chosen=null;review=null;message="";window.TrainerVoice.reset();syncWallet();
  const done=state.done.filter(Boolean).length;
  const totalProgress=levels.reduce((acc,l,i)=>acc+(state.done[i]?42:completedSteps(i)),0);
  app.innerHTML='<section class="hero"><div class="eyebrow">Учимся от простого к сложному</div><div class="illustration" aria-hidden="true">📚✨</div><h1>Сначала слово.<br>Потом речь.</h1><p class="lead">Изучаем несколько слов вместе, затем тренируем их вперемешку: смысл, рабочие ситуации, исправление ошибок и самостоятельное вспоминание. Ответ не следует сразу за подсказкой.</p><div class="hero-foot"><span class="chip">5 уровней</span><span class="chip">42 шага на уровень</span><span class="chip">Разные типы вопросов</span></div></section>'+
  '<div class="section-title">Твой путь · '+done+' из 5 уровней</div><div class="progress"><div style="width:'+Math.min(100,Math.round(totalProgress/210*100))+'%"></div></div>'+
  '<section class="path">'+levels.map((l,i)=>'<button class="level" data-level="'+i+'" '+(!unlocked(i)?'disabled aria-label="Уровень пока закрыт"':'')+'><span class="emoji" aria-hidden="true">'+l.emoji+'</span><span><b>'+(i+1)+'. '+esc(l.name)+'</b><small>'+esc(l.desc)+'</small></span><span class="status">'+(state.done[i]?'✓ Пройден':!unlocked(i)?'🔒 Закрыт':completedSteps(i)?'Продолжить':'Начать')+'</span></button>').join("")+'</section>'+
- '<p class="hint">В каждом уровне 10 слов в трёх наборах, 30 смешанных вопросов, короткое предложение и чтение. Старый прогресс и журнал сохранены; незавершённый урок по новой методике начинается с первого набора.</p>'+missionHTML()+weeklyHTML()+reviewSummary()+speechHome()+negotiationHome()+shopHTML()+
+ '<p class="hint">В каждом уровне 10 слов в трёх наборах, 30 смешанных вопросов, короткое предложение и чтение. Старый прогресс и журнал сохранены; незавершённый урок по новой методике начинается с первого набора.</p>'+missionHTML()+weeklyHTML()+weekCard()+reviewSummary()+speechHome()+negotiationHome()+shopHTML()+
  '<div class="actions"><button class="secondary" data-act="restart">Начать курс сначала</button><a class="secondary" href="./index.html" style="text-decoration:none">Старый тренажёр</a></div>';
 }
 function openLevel(i){
@@ -463,6 +473,9 @@ function finish(){
 }
 app.addEventListener("click",e=>{
  const target=e.target.closest("button");if(!target)return;
+ if(target.dataset.act==="week-start"){weekStart();return}
+ if(weeklyOpen){const a=target.dataset.act;if(a==="week-home"){viewHome();return}if(a==="week-submit"||a==="week-skip"){if(weekSubmit(document.getElementById("week-input")?.value,a==="week-skip"))weekRender();else document.getElementById("week-msg").textContent="Введи ответ или выбери «Не помню»."}return}
+
  if(target.hasAttribute("data-neg-level")){openNegotiation(Number(target.dataset.negLevel));return}
  if(negotiation!==null){const act=target.dataset.act||target.dataset.action||"",v=window.TrainerVoice.state();
  if(act==="voice-record"){window.TrainerVoice.record(()=>renderNegotiation(),null,()=>{});return}
@@ -569,6 +582,7 @@ app.addEventListener("input",e=>{
  }
 });
 app.addEventListener("keydown",e=>{
+ if(e.key==="Enter"&&e.target.id==="week-input"){e.preventDefault();app.querySelector('[data-act="week-submit"]')?.click()}
  if(e.key==="Enter"&&e.target.id==="recall"){e.preventDefault();(app.querySelector('[data-act="recall"]')||app.querySelector('[data-act="fill-check"]'))?.click()}
  if(e.key==="Enter"&&e.target.id==="review-input"){e.preventDefault();app.querySelector('[data-act="review-check"]')?.click()}
  if(e.key==="Enter"&&e.target.id==="sentence"){e.preventDefault();app.querySelector('[data-act="sentence"]')?.click()}
