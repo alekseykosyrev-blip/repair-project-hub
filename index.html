@@ -332,6 +332,7 @@ function renderHome(){
  modeButton("card","Карточки","Вспомнить определение")+
  modeButton("dictate","Голосовой ответ","Надиктуй термин или формулировку")+
  '</div>'+
+ '<section class="reading-entry"><div class="eyebrow">Новое · практика руководителя</div><h2>Скажи точнее в рабочем разговоре</h2><p>Поручения, доклады, оплата и аргументация. Сначала своя формулировка, затем разбор, новая попытка и сравнение.</p><a class="reading-main-link" href="./practice.html">Открыть практику руководителя</a></section>'+
  '<section class="reading-entry" style="background:linear-gradient(120deg,#e3f5e1,#edf2ff);border-color:#cfe5d0"><div class="eyebrow">Новое · 5 уровней</div><h2>От первого слова до уверенной речи</h2><p>Сначала изучаем значение слова, затем вспоминаем без подсказки, составляем предложение и читаем вслух. Сложность растёт постепенно. Старые упражнения и журнал сохраняются.</p><a class="reading-main-link" href="./course.html">Начать обучение с первого уровня</a></section>'+
   '<section class="reading-entry"><div class="eyebrow">Отдельная тренировка</div><h2>Чтение вслух и разбор речи</h2><p>Прочитай профессиональный доклад, запиши голос и прослушай себя. При поддержке браузера сравним распознанные слова с текстом и определим приблизительный темп чтения.</p><a class="reading-main-link" href="./reading.html">Перейти к тренировке чтения</a></section>'+
  (s.weak.length?'<div class="section-title">Стоит повторить</div><div class="weak">'+s.weak.slice(0,5).map(x=>'<span class="pill">'+safe(x.term)+'</span>').join("")+'</div>':"")+

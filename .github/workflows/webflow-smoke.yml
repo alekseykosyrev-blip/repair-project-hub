@@ -1,4 +1,4 @@
-name: StroyCRM v2 production checks
+name: Speech trainer production checks
 on:
   push:
     branches: [main]
@@ -6,23 +6,18 @@ on:
     branches: [main]
   workflow_dispatch:
 jobs:
-  crm_v2:
+  speech_trainer:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Check script syntax
-        run: |
-          node --check crm-core.mjs
-          node --check crm-app.mjs
-          node --check sw.js
-      - name: Check finance and storage logic
-        run: node tests/crm-core.mjs
-      - name: Check replacement shell and offline assets
-        run: node tests/crm-shell.mjs
+      - name: Check current app and offline assets
+        run: node tests/speech-shell.cjs
+      - name: Check recall intervals and practice selection
+        run: node --test tests/speech-learning.cjs
       - name: Install browser DOM test runner
         run: npm install --no-save --ignore-scripts --no-audit --no-fund happy-dom@15.11.7
       - name: Run interactive UI workflow
-        run: node tests/crm-ui.mjs
+        run: node tests/speech-ui.mjs

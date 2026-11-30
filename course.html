@@ -80,7 +80,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #8ac5
 <main id="app"></main>
 <nav class="footer"><a href="./reading.html">Библиотека чтения</a><a href="./index.html">Старый тренажёр и журнал</a></nav>
 </div>
-<script src="./voice.js"></script><script src="./reading.js"></script>
+<script src="./learning.js"></script><script src="./voice.js"></script><script src="./reading.js"></script>
 <script>
 (function(){
 "use strict";
@@ -177,16 +177,16 @@ function creditRecall(i,j){const day=moscowDay();state.missions??={};let m=state
 function calendarDay(offset=0){const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Moscow",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const get=k=>Number(parts.find(p=>p.type===k).value);return new Date(Date.UTC(get("year"),get("month")-1,get("day")+offset)).toISOString().slice(0,10)}
 function weeklyStats(){const days=Array.from({length:7},(_,i)=>{const key=calendarDay(i-6),m=state.missions?.[key];return {key,count:Array.isArray(m?.recalls)?new Set(m.recalls).size:0}});let streak=0;for(let i=days.length-1;i>=0;i--){if(i===6&&days[i].count<3)continue;if(days[i].count<3)break;streak++}return {days,streak,complete:days.filter(d=>d.count>=3).length}}
 function weeklyHTML(){const w=weeklyStats();return '<section class="week-card" aria-label="История ежедневных целей"><h2>📅 Моя неделя</h2><p class="mini">Последние 7 дней · цель дня: 3 самостоятельных ответа. Серия показывает только последние семь дней; пропуск сегодня не обнуляет вчерашнюю серию.</p><div class="week-grid">'+w.days.map((d,i)=>'<div class="week-day '+(d.count>=3?'week-done':'')+'" aria-label="'+d.key+': '+d.count+' слов"><small>'+d.key.slice(8)+'.'+d.key.slice(5,7)+'</small><b>'+ (d.count>=3?'✓':Math.min(d.count,3)+'/3')+'</b><small>'+(i===6?'Сегодня':d.count>=3?'Цель':'—')+'</small></div>').join("")+'</div><p><b>'+w.complete+' из 7</b> целей выполнено · серия за неделю: <b>'+w.streak+'</b></p><p class="mini">История отражает только сохранённые самостоятельные ответы, а не время в приложении.</p></section>'}
-function missionHTML(){const m=dailyMission(),count=Math.min(3,m.recalls.length),all=reviewQueue(),mastered=all.filter(x=>(x.recallDays||0)>=3).length,studied=all.length;
+function missionHTML(){const m=dailyMission(),count=Math.min(3,m.recalls.length),all=reviewQueue(),mastered=all.filter(x=>(x.verifiedRecalls||0)>=3).length,studied=all.length;
 const achievements=[["📅","Три дня практики",weeklyStats().complete>=3,weeklyStats().complete+" из 3 целей за последние 7 дней"],["🌱","Первые шаги",studied>=3,studied+" из 3 изученных слов"],["🧠","Память работает",mastered>=5,mastered+" из 5 уверенных слов"],["🎓","Первый уровень",!!state.done[0],state.done[0]?"Завершён":"Заверши уровень 1"]];
 return '<section class="mission" aria-label="Цель дня и достижения"><h2>🎯 Цель дня</h2><p>Вспомни без вариантов три разных слова с первой попытки. Награда +8 монет начисляется один раз за московский день. Повторение с письменным ответом тоже считается.</p><div class="mission-track" role="progressbar" aria-label="Вспомнено слов" aria-valuemin="0" aria-valuemax="3" aria-valuenow="'+count+'"><div style="width:'+(count/3*100)+'%"></div></div><div class="mission-meta"><span>'+count+' / 3 слова</span><span>'+(m.bonus?"✓ +8 монет получено":"До награды: "+(3-count))+'</span></div><h2 style="margin-top:20px">🏅 Достижения</h2><div class="achievement-grid">'+achievements.map(a=>'<div class="achievement'+(a[2]?"":" locked")+'"><b>'+a[0]+' '+a[1]+'</b><small>'+(a[2]?"Открыто ✓ · ":"В процессе · ")+a[3]+'</small></div>').join("")+'</div></section>'}
 function spend(amount){if(state.coins<amount){message="Недостаточно монет. Зарабатывай их правильными ответами.";return false}state.coins-=amount;save();syncWallet();return true}
-const SHOP=[["blue","🌊 Синяя тема","Оформление в спокойных синих тонах",25],["sunset","🌅 Тёплая тема","Новое оформление в мягких тёплых оттенках",40],["badge","🏅 Значок «Старательный»","Памятный значок за занятия",30],["forest","🌲 Лесная тема","Зелёная палитра",45],["violet","🌌 Сиреневая тема","Фиолетовая палитра",60],["memory","🧠 Крепкая память","5 терминов, вспомненных в разные дни",35],["master","🎖 Мастер слова","15 терминов, вспомненных в разные дни",75]];
-function masteryCount(){return Object.values(state.wordDB||{}).filter(x=>x&&x.recallDays>=2).length}
+const SHOP=[["blue","🌊 Синяя тема","Оформление в спокойных синих тонах",25],["sunset","🌅 Тёплая тема","Новое оформление в мягких тёплых оттенках",40],["badge","🏅 Значок «Старательный»","Памятный значок за занятия",30],["forest","🌲 Лесная тема","Зелёная палитра",45],["violet","🌌 Сиреневая тема","Фиолетовая палитра",60],["memory","🧠 Крепкая память","5 терминов, закреплённых с выдержанными интервалами",35],["master","🎖 Мастер слова","15 терминов, закреплённых с выдержанными интервалами",75]];
+function masteryCount(){return Object.values(state.wordDB||{}).filter(x=>x&&x.verifiedRecalls>=3).length}
 function requirement(id){return id==="memory"?5:id==="master"?15:0}
 function isTheme(id){return ["blue","sunset","forest","violet"].includes(id)}
 function buyReward(id){const item=SHOP.find(x=>x[0]===id);if(!item)return false;if(!state.purchases.includes(id)){if(masteryCount()<requirement(id)||state.coins<item[3])return false;state.coins-=item[3];state.purchases.push(id)}if(isTheme(id))state.theme=id;save();syncWallet();return true}
-function shopHTML(){const count=masteryCount();return '<section class="shop" id="reward-shop"><h2>🛍 Магазин достижений</h2><p>Все уроки бесплатны. Монеты — на оформление и коллекцию.</p><p>🪙 '+state.coins+' · Закреплено в разные дни: '+count+' · Коллекция: '+SHOP.filter(x=>state.purchases.includes(x[0])).length+'/'+SHOP.length+'</p><div class="shop-grid">'+SHOP.map(x=>{const owned=state.purchases.includes(x[0]),req=requirement(x[0]),locked=!owned&&count<req,poor=!owned&&state.coins<x[3],active=owned&&isTheme(x[0])&&state.theme===x[0];return '<div class="shop-item"><b>'+x[1]+'</b><small>'+x[2]+'</small>'+(req?'<small>Закреплено: '+Math.min(count,req)+' / '+req+'</small>':'')+'<button class="secondary" data-buy="'+x[0]+'" '+(locked||poor||active||(owned&&!isTheme(x[0]))?'disabled':'')+'>'+(owned?(isTheme(x[0])?(active?"Активно ✓":"Применить"):"В коллекции ✓"):locked?"🔒 "+x[3]+" монет":poor?"Не хватает "+(x[3]-state.coins)+" 🪙":"Купить · "+x[3]+" 🪙")+'</button></div>'}).join("")+'</div><div class="actions"><button class="secondary" data-act="theme-default" '+(state.theme==="default"?"disabled":"")+'>Стандартная тема</button></div><div role="status">'+esc(message||"")+'</div></section>'}
+function shopHTML(){const count=masteryCount();return '<section class="shop" id="reward-shop"><h2>🛍 Магазин достижений</h2><p>Все уроки бесплатны. Монеты — на оформление и коллекцию.</p><p>🪙 '+state.coins+' · Подтверждено по интервалам: '+count+' · Коллекция: '+SHOP.filter(x=>state.purchases.includes(x[0])).length+'/'+SHOP.length+'</p><div class="shop-grid">'+SHOP.map(x=>{const owned=state.purchases.includes(x[0]),req=requirement(x[0]),locked=!owned&&count<req,poor=!owned&&state.coins<x[3],active=owned&&isTheme(x[0])&&state.theme===x[0];return '<div class="shop-item"><b>'+x[1]+'</b><small>'+x[2]+'</small>'+(req?'<small>Закреплено: '+Math.min(count,req)+' / '+req+'</small>':'')+'<button class="secondary" data-buy="'+x[0]+'" '+(locked||poor||active||(owned&&!isTheme(x[0]))?'disabled':'')+'>'+(owned?(isTheme(x[0])?(active?"Активно ✓":"Применить"):"В коллекции ✓"):locked?"🔒 "+x[3]+" монет":poor?"Не хватает "+(x[3]-state.coins)+" 🪙":"Купить · "+x[3]+" 🪙")+'</button></div>'}).join("")+'</div><div class="actions"><button class="secondary" data-act="theme-default" '+(state.theme==="default"?"disabled":"")+'>Стандартная тема</button></div><div role="status">'+esc(message||"")+'</div></section>'}
 syncWallet();
 
 
@@ -243,7 +243,7 @@ function speechHome(){
  '<div class="speech-grid">'+levels.map((l,i)=>'<button class="secondary" data-speech-level="'+i+'" '+(!unlocked(i)?'disabled':'')+'>'+esc(l.emoji+" "+l.name)+' · '+SPEECH[i].length+' заданий'+(!unlocked(i)?' 🔒':'')+'</button>').join("")+'</div></section>';
 }
 
-const SPACING=[1,3,7,14,30], DAY=86400000;
+const DAY=86400000;
 function wordDB(){if(!state.wordDB)state.wordDB={};return state.wordDB}
 function trackWord(i,j,success,kind="legacy",source="lesson"){
  const key=i+":"+j,db=wordDB(),old=db[key]||{tries:0,streak:0,errors:0};
@@ -254,8 +254,8 @@ function trackWord(i,j,success,kind="legacy",source="lesson"){
  const newDay=success&&independent&&old.lastRecallDay!==day;
  const recallDays=!success?0:newDay?prior+1:prior;
  const streak=success?(old.streak||0)+1:0;
- const due=!success?now:newDay?now+SPACING[Math.min(Math.max(recallDays-1,0),4)]*DAY:old.due??now;
- db[key]={...old,tries:(old.tries||0)+1,streak,errors:(old.errors||0)+(success?0:1),due,modes,recallDays,lastRecallDay:success&&independent?day:old.lastRecallDay,lastKind:kind,lastSource:source,weakness:Math.max(0,Math.min(10,(old.weakness||0)+(success?-1:3)))};
+ const schedule=window.TrainerLearning.advance(old,success,independent,now,day);
+ db[key]={...old,tries:(old.tries||0)+1,streak,errors:(old.errors||0)+(success?0:1),...schedule,modes,recallDays,lastRecallDay:success&&independent?day:old.lastRecallDay,lastKind:kind,lastSource:source,weakness:Math.max(0,Math.min(10,(old.weakness||0)+(success?-1:3)))};
  save();
 }
 function reviewQueue(){
@@ -265,9 +265,9 @@ function reviewQueue(){
 }
 function dueWords(){return reviewQueue().filter(x=>x.due<=Date.now()).sort((a,b)=>(b.weakness||0)-(a.weakness||0)||a.due-b.due)}
 function reviewSummary(){
- const all=reviewQueue(),due=dueWords(),strong=all.filter(x=>(x.recallDays||0)>=3),future=all.filter(x=>x.due>Date.now()).sort((a,b)=>a.due-b.due);
- const rows=all.map(x=>'<li>'+esc(levels[x.i].terms[x.j][0])+' — '+(x.due<=Date.now()?'повторить':(x.recallDays||0)>=3?'вспомнено в разные дни':'закрепляется')+' · самостоятельных дней: '+(x.recallDays||0)+' · ошибок: '+(x.errors||0)+'</li>').join("");
- return '<section class="panel" style="margin-top:18px"><div class="eyebrow">Персональное закрепление</div><h2>🧠 Моя память</h2><p class="mini">Интервалы 1, 3, 7, 14 и 30 дней растут только за самостоятельное вспоминание в разные дни. Выбор ответа не заменяет память.</p><div class="hero-foot"><span class="chip">Тренировалось: '+all.length+'/50</span><span class="chip">Повторить: '+due.length+'</span><span class="chip">Уверенно: '+strong.length+'</span></div><p class="mini">'+(due.length?'В первую очередь: '+due.slice(0,5).map(x=>esc(levels[x.i].terms[x.j][0])).join(' · '):future.length?'Следующее повторение: '+new Date(future[0].due).toLocaleDateString("ru-RU"):'Начни основной урок, чтобы появились слова.')+'</p><details><summary>Мой словарь и ошибки</summary><ul>'+rows+'</ul></details><div class="actions"><button class="primary" data-act="review-start" '+(!due.length?'disabled':'')+'>Повторить '+Math.min(due.length,8)+' слов</button></div></section>';
+ const all=reviewQueue(),due=dueWords(),strong=all.filter(x=>(x.verifiedRecalls||0)>=3),future=all.filter(x=>x.due>Date.now()).sort((a,b)=>a.due-b.due);
+ const rows=all.map(x=>'<li>'+esc(levels[x.i].terms[x.j][0])+' — '+(x.due<=Date.now()?'повторить':(x.verifiedRecalls||0)>=3?'подтверждено по интервалам':'закрепляется')+' · проверок по интервалам: '+(x.verifiedRecalls||0)+' · дней практики: '+(x.recallDays||0)+' · ошибок: '+(x.errors||0)+'</li>').join("");
+ return '<section class="panel" style="margin-top:18px"><div class="eyebrow">Персональное закрепление</div><h2>🧠 Моя память</h2><p class="mini">Интервалы 1, 3, 7, 14 и 30 дней растут после самостоятельного ответа не раньше назначенного времени. Ранние повторы сохраняются как практика. Старые попытки, уровни и награды сохранены; подтверждение по интервалам учитывается с этого обновления.</p><div class="hero-foot"><span class="chip">Тренировалось: '+all.length+'/50</span><span class="chip">Повторить: '+due.length+'</span><span class="chip">По интервалам: '+strong.length+'</span></div><p class="mini">'+(due.length?'В первую очередь: '+due.slice(0,5).map(x=>esc(levels[x.i].terms[x.j][0])).join(' · '):future.length?'Следующее повторение: '+new Date(future[0].due).toLocaleDateString("ru-RU"):'Начни основной урок, чтобы появились слова.')+'</p><details><summary>Мой словарь и ошибки</summary><ul>'+rows+'</ul></details><div class="actions"><button class="primary" data-act="review-start" '+(!due.length?'disabled':'')+'>Повторить '+Math.min(due.length,8)+' слов</button></div></section>';
 }
 let review=null;
 function reviewKind(x){const t=levels[x.i].terms[x.j][0],kinds=["recall",...(CONTEXTS[t]?["context-recall"]:[]),...(VARIETY[t]?["fill"]:[])];const alternatives=kinds.filter(k=>k!==x.lastKind);return (alternatives.length?alternatives:kinds).sort((a,b)=>(x.modes?.[b]?.weakness||0)-(x.modes?.[a]?.weakness||0)||(x.modes?.[a]?.tries||0)-(x.modes?.[b]?.tries||0))[0]}
@@ -370,6 +370,7 @@ function viewHome(){weeklyOpen=false;
  const done=state.done.filter(Boolean).length;
  const totalProgress=levels.reduce((acc,l,i)=>acc+(state.done[i]?42:completedSteps(i)),0);
  app.innerHTML='<section class="hero"><div class="eyebrow">Учимся от простого к сложному</div><div class="illustration" aria-hidden="true">📚✨</div><h1>Сначала слово.<br>Потом речь.</h1><p class="lead">Изучаем несколько слов вместе, затем тренируем их вперемешку: смысл, рабочие ситуации, исправление ошибок и самостоятельное вспоминание. Ответ не следует сразу за подсказкой.</p><div class="hero-foot"><span class="chip">5 уровней</span><span class="chip">42 шага на уровень</span><span class="chip">Разные типы вопросов</span></div></section>'+
+ '<section class="panel"><div class="eyebrow">Практика руководителя · новое</div><h2>От мысли к точной формулировке</h2><p>12 рабочих ситуаций: поручения, доклады, оплата, аргументация. Свой ответ → разбор → улучшенная версия.</p><div class="actions"><a class="primary" style="text-decoration:none" href="./practice.html">Открыть практику</a><a class="secondary" href="./practice.html#history">Мои формулировки</a></div><p class="mini">Доступно на любом уровне. Курс и накопленный прогресс сохраняются.</p></section>'+
  '<div class="section-title">Твой путь · '+done+' из 5 уровней</div><div class="progress"><div style="width:'+Math.min(100,Math.round(totalProgress/210*100))+'%"></div></div>'+
  '<section class="path">'+levels.map((l,i)=>'<button class="level" data-level="'+i+'" '+(!unlocked(i)?'disabled aria-label="Уровень пока закрыт"':'')+'><span class="emoji" aria-hidden="true">'+l.emoji+'</span><span><b>'+(i+1)+'. '+esc(l.name)+'</b><small>'+esc(l.desc)+'</small></span><span class="status">'+(state.done[i]?'✓ Пройден':!unlocked(i)?'🔒 Закрыт':completedSteps(i)?'Продолжить':'Начать')+'</span></button>').join("")+'</section>'+
  '<p class="hint">В каждом уровне 10 слов в трёх наборах, 30 смешанных вопросов, короткое предложение и чтение. Старый прогресс и журнал сохранены; незавершённый урок по новой методике начинается с первого набора.</p>'+missionHTML()+weeklyHTML()+weekCard()+reviewSummary()+speechHome()+negotiationHome()+shopHTML()+
@@ -460,7 +461,7 @@ function viewLesson(){
  '<div class="progress"><div style="width:'+meter+'%"></div></div><div class="panel">'+body+'</div>'+
  '<div class="actions"><button class="secondary" data-act="home">← К карте уровней</button></div>';
 }
-function checkedWord(v,expected){return norm(v)===norm(expected)}
+function checkedWord(v,expected){return window.TrainerLearning.checkedWord(v,expected)}
 function finish(){
  if(chosen===null||levelState(chosen).phase!=="reading")return;
  const v=window.TrainerVoice.state();const a=window.TrainerReading.analyze(levels[chosen].read,v.transcript||transcript,v.durationMs);
